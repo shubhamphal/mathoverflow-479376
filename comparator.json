@@ -1,0 +1,15 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow479376.mathoverflow_479376",
+    "Mathoverflow479376.mathoverflow_479376_affine",
+    "Mathoverflow479376.mathoverflow_479376_symmetric"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

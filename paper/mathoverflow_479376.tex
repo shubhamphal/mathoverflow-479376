@@ -1,0 +1,534 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Sph}{\mathbb{S}^1}
+\newcommand{\Aff}{\mathrm{Aff}}
+\newcommand{\GL}{\mathrm{GL}}
+\newcommand{\SO}{\mathrm{SO}}
+\newcommand{\Mat}{\mathrm{M}}
+\newcommand{\intr}{\mathrm{int}}
+\newcommand{\conv}{\mathrm{conv}}
+\newcommand{\spn}{\mathrm{span}}
+\newcommand{\cB}{\mathcal{B}}
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\ip}[2]{\langle #1, #2 \rangle}
+\newcommand{\leandecl}[2]{\texttt{#1} (line~#2)}
+
+\title[Sandwiching Ellipses and the Real Hilbert Factorization Property]{Sandwiching Ellipses Between Planar Convex Bodies and the Real Hilbert Space Factorization Property}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+\date{December 2026}
+
+\subjclass[2020]{Primary 52A10, 46B20; Secondary 47B10, 46B07, 52A21}
+\keywords{Planar convex bodies, sandwiched ellipses, John and L\"owner ellipses, Hilbert space factorization property, $\gamma_2$-norm, trigonometric alternation, Lorentz cones}
+
+\begin{document}
+
+\begin{abstract}
+We prove that for any two planar convex bodies $K, L \subset \R^2$, neither of which is an ellipse, there exists an invertible affine map $e \in \Aff(\R^2)$ such that $e(K) \subseteq L$ and no ellipse $E \subset \R^2$ satisfies $e(K) \subseteq E \subseteq L$; when $K$ and $L$ are centrally symmetric about the origin, $e$ can be chosen in $\GL_2(\R)$.
+This resolves both parts of a question of Aubrun (MathOverflow question~479376, September~2024) and settles in the affirmative Conjectures~5.2 and~5.5 of Aubrun and M\"uller-Hermes (\emph{J.\ Funct.\ Anal.}~289, 2025, Paper No.~111113): a pair $(X, Y)$ of real Banach spaces has the Hilbert space factorization property ($\gamma_2(\varphi) = \|\varphi\|$ for every bounded linear operator $\varphi : X \to Y$) if and only if $X$ or $Y$ is isometrically isomorphic to a real Hilbert space.
+As further consequences, the origin-symmetric $\GL_d(\R)$ ellipsoid-free placement theorem holds in every dimension $d \ge 2$, and any two non-ellipsoidal proper closed convex cones in $\R^3$ admit a $\GL_3(\R)$ inclusion that factors through no single $3$-dimensional Lorentz cone.
+Our proof combines determinant-extremal inscribed and circumscribed ellipses and sharp circular gap bounds ($\pi/3$ in general, $\pi/4$ in the symmetric case) with a unified boundary-sliding perturbation—one-point-pinned affine in the general case and rank-one linear in the symmetric case—whose obstruction to intermediate ellipses is certified by Lagrange's partial-fraction alternation identity for trigonometric polynomials on six and four cyclically ordered nodes of $\Sph$.
+Both planar theorems are formally verified end-to-end in Lean~4 over six minimal Mathlib modules in 4,142 lines, without measure theory or the Hahn--Banach theorem.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Results}\label{sec:intro}
+
+Equip the Euclidean plane $\R^2$ with its standard inner product $\ip{\cdot}{\cdot}$, norm $\|\cdot\|$, closed unit disk $B_2^2 := \{x \in \R^2 : \|x\| \le 1\}$, and unit circle $\Sph := \{x \in \R^2 : \|x\| = 1\}$.
+Write $\Aff(\R^2)$ for the group of invertible affine transformations of $\R^2$ and $\GL_2(\R)$ for the group of invertible linear transformations of $\R^2$.
+
+\begin{definition}[Planar convex bodies and sandwiched ellipses; \leandecl{Plane}{58}, \leandecl{IsConvexBody}{61}, \leandecl{IsEllipse}{65}, \leandecl{HasNoEllipseBetween}{69}, \leandecl{IsOriginSymmetric}{73}]\label{def:basic}
+A subset $K \subset \R^2$ is a \emph{planar convex body} if $K$ is convex, compact, and has nonempty interior $\intr(K) \ne \emptyset$.
+A subset $E \subset \R^2$ is an \emph{ellipse} if $E = f(B_2^2)$ for some $f \in \Aff(\R^2)$.
+Given $M, L \subset \R^2$, we say there is \emph{no ellipse between $M$ and $L$} if no ellipse $E \subset \R^2$ satisfies $M \subseteq E \subseteq L$.
+A subset $K \subset \R^2$ is \emph{origin-symmetric} if $x \in K \iff -x \in K$ for all $x \in \R^2$.
+\end{definition}
+
+If either $K$ or $L$ is an ellipse, then every affine inclusion $e(K) \subseteq L$ admits a tautological intermediate ellipse (namely $E = e(K)$ or $E = L$).
+In September~2024, Guillaume Aubrun~\cite{Aub24} asked whether the converse holds—both for arbitrary planar convex bodies under $\Aff(\R^2)$ and for centrally symmetric planar convex bodies under linear transformations.
+Our main theorem answers both parts affirmatively (formalized in \texttt{Mathoverflow479376.lean}, namespace \texttt{Mathoverflow479376}).
+
+\begin{theorem}[Ellipse-free placements in the plane; \leandecl{mathoverflow\_\allowbreak{}479376}{3973}]\label{thm:main}
+\leavevmode
+\begin{enumerate}[label=\textup{(\roman*)},nosep]
+  \item \emph{General affine case} \textup{(}\leandecl{mathoverflow\_\allowbreak{}479376\_\allowbreak{}affine}{4106}\textup{)}. For any two planar convex bodies $K, L \subset \R^2$ such that neither $K$ nor $L$ is an ellipse, there exists $e \in \Aff(\R^2)$ such that $e(K) \subseteq L$ and no ellipse $E \subset \R^2$ satisfies $e(K) \subseteq E \subseteq L$.
+  \item \emph{Origin-symmetric linear case} \textup{(}\leandecl{mathoverflow\_\allowbreak{}479376\_\allowbreak{}symmetric}{4114}\textup{)}. For any two origin-symmetric planar convex bodies $K, L \subset \R^2$ such that neither $K$ nor $L$ is an ellipse, there exists $e \in \GL_2(\R)$ such that $e(K) \subseteq L$ and no ellipse $E \subset \R^2$ satisfies $e(K) \subseteq E \subseteq L$.
+\end{enumerate}
+\end{theorem}
+
+In part~(ii), the excluded ellipses $E = f(B_2^2)$ range over \emph{all} (centered or uncentered) affine ellipses, while the placement map $e$ is guaranteed to be invertible in $\GL_2(\R)$; likewise, in both parts no degenerate ellipse (a line segment or singleton) can contain $e(K)$ because $\intr(e(K)) = e(\intr(K)) \ne \emptyset$.
+
+\subsection*{Resolution of the Aubrun--M\"uller-Hermes conjectures and further consequences}
+Theorem~\ref{thm:main} originated in operator-ideal theory and the study of asymptotic norms of tensor powers~\cite{AMH25}.
+For Banach spaces $X, Y$ and a bounded linear operator $\varphi \in \cB(X, Y)$, the \emph{Hilbertian factorization norm}~\cite{DJT95,Pis86,TJ89} is
+\[
+  \gamma_2(\varphi) := \inf\bigl\{\|A\|\,\|B\| : H \text{ a Hilbert space},\; B \in \cB(X, H),\; A \in \cB(H, Y),\; \varphi = A B\bigr\} \ge \|\varphi\|.
+\]
+Following Aubrun and M\"uller-Hermes~\cite[\S5]{AMH25}, a pair $(X, Y)$ of Banach spaces has the \emph{Hilbert space factorization property} (HFP) if $\gamma_2(\varphi) = \|\varphi\|$ for every $\varphi \in \cB(X, Y)$.
+Over $\C$, nontrivial HFP pairs exist—specifically $(\ell_{\infty}^2(\C), \ell_1^2(\C))$, because the $(2, 2)$ complex Grothendieck constant equals~$1$~\cite{Dav93}, \cite[Proposition~5.1]{AMH25}.
+Over $\R$, Aubrun and M\"uller-Hermes ruled out the HFP when both $X$ and $Y$ fail to be strictly convex~\cite[Proposition~5.3]{AMH25}, conjectured that no nontrivial real pair has the HFP~\cite[Conjecture~5.2]{AMH25}, and reduced that conjecture by two-dimensional subspace/quotient heredity~\cite[Proposition~5.4]{AMH25} to the planar centrally symmetric ellipse-sandwiching problem~\cite[Conjecture~5.5]{AMH25} (directly proved here by Theorem~\ref{thm:main}(ii), even restricting $T$ to $\GL_2(\R)$).
+We therefore settle both conjectures in full generality, along with the symmetric ellipsoid-free placement problem in all dimensions $d \ge 2$ and a $3$-dimensional single-Lorentz-cone analogue (cf.~\cite{ALPMH26}; see also~\cite{LS26} for related Banach--Mazur comparison problems).
+
+\begin{corollary}[Real Banach space HFP; settles Conjectures~5.2 and~5.5 of~\cite{AMH25}]\label{cor:hfp}
+A pair $(X, Y)$ of real Banach spaces satisfies $\gamma_2(\varphi) = \|\varphi\|$ for every $\varphi \in \cB(X, Y)$ if and only if $X$ or $Y$ is isometrically isomorphic to a real Hilbert space.
+\end{corollary}
+
+\begin{corollary}[Higher-dimensional symmetric ellipsoid sandwiching]\label{cor:highdim}
+For every integer $d \ge 2$ and any two origin-symmetric convex bodies $K, L \subset \R^d$, neither of which is an ellipsoid, there exists $e \in \GL_d(\R)$ such that $e(K) \subseteq L$ and no ellipsoid $E = f(B_2^d)$ ($f \in \Aff(\R^d)$) satisfies $e(K) \subseteq E \subseteq L$.
+\end{corollary}
+
+\begin{corollary}[Single-Lorentz-cone non-factorization in $\R^3$]\label{cor:lorentz}
+Let $C_1, C_2 \subset \R^3$ be closed convex cones with $C_i \cap (-C_i) = \{0\}$ and $\intr(C_i) \ne \emptyset$, neither of which is a $\GL_3(\R)$-image of the Lorentz cone $\mathsf{L}_3 := \{(u, t) \in \R^2 \times \R : \|u\| \le t\}$.
+Then there exists $\Phi \in \GL_3(\R)$ such that $\Phi(C_1) \subseteq C_2$ and no cone $Q = g(\mathsf{L}_3)$ ($g \in \GL_3(\R)$) satisfies $\Phi(C_1) \subseteq Q \subseteq C_2$.
+\end{corollary}
+
+Complete, self-contained proofs of Corollaries~\ref{cor:hfp}--\ref{cor:lorentz} are given in Section~\ref{sec:corollaries}.
+
+\subsection*{Geometric obstacles and proof strategy}
+Previously, Theorem~\ref{thm:main} was known only when both $\partial K$ and $\partial L$ contain nontrivial line segments (aligning one segment inside the other excludes every strictly convex intermediate body~\cite[Proposition~5.3]{AMH25}) or when $K$ is a triangle~\cite{Aub24}.
+In general, after normalizing via a minimum-area circumscribed ellipse around $K$ and a maximum-area inscribed ellipse inside $L$ (cf.\ Behrend~\cite{Beh38}, John~\cite{Joh48}, Ball~\cite{Bal97}) so that $K \subseteq B_2^2 \subseteq L$ with $K, L \ne B_2^2$, three obstacles block naive rotation-and-shift arguments:
+\begin{enumerate}[label=\textup{(\alph*)},nosep]
+  \item \emph{Single narrow gaps (Sawin's cap-vs.-cone configuration~\cite{Aub24}):} for $K = B_2^2 \cap \{x_1 \le 1 - \delta\}$ and $L = \conv(B_2^2 \cup \{(1 + \delta, 0)\})$ ($0 < \delta \ll 1$), both contact sets $S_K = \{\theta : u(\theta) \in K\}$ and $S_L = \{\theta : u(\theta) \notin \intr(L)\}$ cover all of $\Sph$ except a tiny open arc around $(1, 0)$, so every pure rotation satisfies $R_r(K) \subseteq B_2^2 \subseteq L$, while naive translations push the complementary arc of $S_K$ outside $L$.
+  \item \emph{Arbitrarily flat tangency:} near a contact point $p_0 \in K \cap \Sph$, $\partial K$ may agree with $\Sph$ to infinite order (or along a circular arc), so a perturbation fixing $p_0$ can avoid violating $\|T(p)\| \le 1$ near $p_0$ only if its second-order term $\|T(p) - p\|^2$ is linearly controlled by $1 - \ip{p_0}{p}$.
+  \item \emph{Rigid maximal gaps:} when $S_K$ and $S_L$ realize the sharp maximal open gap length $2\pi/3$ (e.g.\ equilateral triangles; $\pi/2$ in the origin-symmetric case), strict cyclic interleaving leaves zero angular surplus unless one exploits exact endpoint membership and a sweeping-interval argument.
+\end{enumerate}
+
+Our argument handles all non-elliptical bodies uniformly, with zero case distinctions on smoothness, strict convexity, or polygonality.
+Section~\ref{sec:lagrange} proves the $6$-point affine and $4$-point origin-symmetric ellipse obstructions via Lagrange's partial-fraction identity on $\Sph$.
+Section~\ref{sec:extremal} constructs determinant-extremal inscribed and circumscribed ellipses by elementary compactness on $\Mat_2(\R) \times \R^2$ (without measure theory) and establishes the maximal open gap bounds $\alpha, \beta \le \pi/3$ (with a Hahn--Banach-free deduction of $0 \in \intr(K)$) and $\alpha, \beta \le \pi/4$.
+Section~\ref{sec:six} proves a singularity-free $6$-point circular alternation lemma placing one rotated gap endpoint $u(r + \alpha)$ of $K$ inside the open $L$-free arc $(-\beta, \beta)$.
+Section~\ref{sec:affine} introduces the one-point-pinned affine family $T_{\varepsilon, b}(p) = p + \varepsilon\bigl[(1 - \ip{p_0}{p})u(\tau) - b(p - p_0)\bigr]$—which fixes $p_0$, satisfies an exact radial factorization and $\|W(p)\|^2 = O(1 - \ip{p_0}{p})$ uniformly up to $p_0$, pushes $u(\alpha)$ to radius $> 1$ inside the radial slack of $L$, and slides $b$ down to recover a second unit-circle contact near $u(-\alpha)$—proving Theorem~\ref{thm:main}(i).
+Section~\ref{sec:symm} applies the same abstract boundary-sliding lemma to the rank-one symmetric linear family $S_{\varepsilon, b}(p) = (1 - \varepsilon b)p + \varepsilon\ip{u(\tau)}{p}u(\tau)$ at the explicit rotation $r = -\max(\alpha, \beta)$, proving Theorem~\ref{thm:main}(ii) and assembling the general reduction.
+Section~\ref{sec:corollaries} proves Corollaries~\ref{cor:hfp}--\ref{cor:lorentz}, and Section~\ref{sec:lean} records the declaration-level Lean~4 alignment.
+
+\section{Lagrange Trigonometric Alternation and Ellipse Obstructions}\label{sec:lagrange}
+
+For $\theta \in \R$, denote the unit vector $u(\theta) := (\cos\theta, \sin\theta) \in \Sph$ (\leandecl{uvec}{138}) and counterclockwise rotation by $R_{\theta} \in \SO(2)$ (\leandecl{rotEquiv}{272}).
+
+\begin{lemma}[Lagrange partial-fraction vanishing; \leandecl{lagrange\_\allowbreak{}sum\_\allowbreak{}eq\_\allowbreak{}zero}{407}]\label{lem:lagrange}
+Let $m \ge 2$, let $z_0, \dots, z_{m-1} \in \C$ be pairwise distinct, and let $P \in \C[X]$ satisfy $\deg P \le m - 2$. Then
+\[
+  \sum_{j=0}^{m-1} \frac{P(z_j)}{\prod_{k \ne j}(z_j - z_k)} = 0.
+\]
+\end{lemma}
+
+\begin{proof}
+The polynomial $Q(X) := P(X) - \sum_{j=0}^{m-1} P(z_j)\prod_{k \ne j} \frac{X - z_k}{z_j - z_k}$ has degree at most $m - 1$ and vanishes at all $m$ distinct points $z_0, \dots, z_{m-1}$, so $Q = 0$.
+Since $\deg P \le m - 2$, comparing coefficients of $X^{m-1}$ yields $0 = -\sum_{j=0}^{m-1} P(z_j)/\prod_{k \ne j}(z_j - z_k)$.
+\end{proof}
+
+\begin{proposition}[Circle trigonometric alternation; \leandecl{trig\_\allowbreak{}alternation\_\allowbreak{}sum}{491}, \leandecl{denom\_\allowbreak{}sign\_\allowbreak{}of\_\allowbreak{}cyclic}{586}, \leandecl{no\_\allowbreak{}six\_\allowbreak{}alt}{712}, \leandecl{no\_\allowbreak{}four\_\allowbreak{}alt}{745}]\label{prop:trig}
+Let $d \ge 1$, put $m := 2d + 2$, and let $t_0 < t_1 < \dots < t_{m-1} < t_0 + 2\pi$ be real angles.
+For any real trigonometric polynomial $h(t) = A_0 + \sum_{r=1}^{d}\bigl(A_r\cos(rt) + B_r\sin(rt)\bigr)$ and the products $D_j := \prod_{k \ne j}\sin\bigl(\frac{t_j - t_k}{2}\bigr)$ ($0 \le j \le m - 1$), one has $(-1)^{j+1} D_j > 0$ for every $j$ and
+\[
+  \sum_{j=0}^{m-1} \frac{h(t_j)}{D_j} = 0.
+\]
+In particular, it is impossible to have simultaneously $h(t_{2i}) \ge 0$ for $0 \le i \le d$, $h(t_{2i+1}) \le 0$ for $0 \le i \le d - 1$, and $h(t_{2d+1}) < 0$.
+\end{proposition}
+
+\begin{proof}
+Set $z_j := e^{i t_j} \in \C$.
+For $j \ne k$, $0 < |t_j - t_k| < 2\pi$ gives $z_j - z_k = 2i\, e^{i(t_j + t_k)/2}\sin\bigl(\frac{t_j - t_k}{2}\bigr) \ne 0$ (\leandecl{exp\_\allowbreak{}sub\_\allowbreak{}eq\_\allowbreak{}sin}{468}); multiplying over $k \ne j$ and setting $S := \sum_{k=0}^{m-1} t_k$ yields
+\[
+  \prod_{k \ne j}(z_j - z_k) = (2i)^{2d+1} e^{iS/2}\, z_j^d\, D_j,
+\]
+since $\sum_{k \ne j}\frac{t_j + t_k}{2} = \frac{(m - 2)t_j + S}{2} = d t_j + \frac{S}{2}$.
+The polynomial $P(Z) := A_0 Z^d + \sum_{r=1}^{d}\bigl(\frac{A_r - i B_r}{2} Z^{d+r} + \frac{A_r + i B_r}{2} Z^{d-r}\bigr)$ has $\deg P \le 2d = m - 2$ and satisfies $P(z_j) = z_j^d h(t_j)$, so Lemma~\ref{lem:lagrange} cancels $z_j^d$ and gives $\sum_{j=0}^{m-1} h(t_j)/D_j = 0$.
+In $D_j$, the $j$ factors with $k < j$ lie in $(0, \pi)$ and have $\sin > 0$, while the $2d + 1 - j$ factors with $k > j$ lie in $(-\pi, 0)$ and have $\sin < 0$, so $D_j$ has sign $(-1)^{2d + 1 - j} = (-1)^{j+1}$.
+Writing $w_j := (-1)^{j+1}/D_j > 0$, the alternating sign hypotheses make every term of $0 = \sum_{j=0}^{2d+1} (-1)^{j+1} w_j h(t_j)$ nonpositive and the final term $w_{2d+1} h(t_{2d+1})$ strictly negative, a contradiction.
+\end{proof}
+
+\begin{proposition}[Six-point and four-point ellipse obstructions; \leandecl{hasNoEllipseBetween\_\allowbreak{}of\_\allowbreak{}six}{782}, \leandecl{hasNoEllipseBetween\_\allowbreak{}of\_\allowbreak{}four\_\allowbreak{}symm}{914}]\label{prop:obstruct}
+\leavevmode
+\begin{enumerate}[label=\textup{(\roman*)},nosep]
+  \item Let $M, L \subset \R^2$ with $0 \in \intr(M)$. If there exist angles $\varphi_1 < \psi_1 < \varphi_2 < \psi_2 < \varphi_3 < \psi_3 < \varphi_1 + 2\pi$ and radii $r_1, r_2 \ge 1$, $r_3 > 1$ such that $u(\varphi_i) \notin \intr(L)$ and $r_i u(\psi_i) \in M$ for $i = 1, 2, 3$, then no ellipse satisfies $M \subseteq E \subseteq L$.
+  \item Let $M, L \subset \R^2$ be origin-symmetric with $L$ convex. If there exist angles $\varphi_1 < \psi_1 < \varphi_2 < \psi_2 < \varphi_1 + \pi$ and radii $r_1 \ge 1$, $r_2 > 1$ such that $u(\varphi_i) \notin \intr(L)$ and $r_i u(\psi_i) \in M$ for $i = 1, 2$, then no ellipse satisfies $M \subseteq E \subseteq L$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) Suppose $E = f(B_2^2)$ ($f \in \Aff(\R^2)$) satisfies $M \subseteq E \subseteq L$, and put $g := f^{-1}$, $h(t) := \|g(u(t))\|^2 - 1$.
+Writing $g(x) = A x + c$ and expanding $\cos^2 t$, $\sin^2 t$, and $\cos t\sin t$ in terms of $\cos 2t$ and $\sin 2t$ shows that $h$ is a real degree-$2$ trigonometric polynomial (\leandecl{trig\_\allowbreak{}poly\_\allowbreak{}d2}{669}).
+Because $f$ is a homeomorphism (\leandecl{affine\_\allowbreak{}homeo}{3951}), $u(\varphi_i) \notin \intr(L) \supseteq \intr(E) = f(\intr(B_2^2))$ gives $\|g(u(\varphi_i))\| \ge 1$, so $h(\varphi_i) \ge 0$, whereas $0 \in \intr(M) \subseteq \intr(E)$ gives $\|g(0)\| < 1$.
+For each $i \in \{1, 2, 3\}$, $r_i u(\psi_i) \in M \subseteq E$ implies $\|g(r_i u(\psi_i))\| \le 1$, and writing $u(\psi_i) = (1 - r_i^{-1})\cdot 0 + r_i^{-1}(r_i u(\psi_i))$ gives
+\[
+  \|g(u(\psi_i))\| \;\le\; \Bigl(1 - \frac{1}{r_i}\Bigr)\|g(0)\| + \frac{1}{r_i}\|g(r_i u(\psi_i))\|,
+\]
+which is $\le 1$ for $i = 1, 2$ ($h(\psi_1), h(\psi_2) \le 0$) and strictly $< 1$ for $i = 3$ since $1 - r_3^{-1} > 0$ and $\|g(0)\| < 1$ ($h(\psi_3) < 0$).
+This contradicts Proposition~\ref{prop:trig} for $d = 2$.
+
+(ii) Suppose $E = f(B_2^2)$ ($f(z) = A z + v$, $A \in \GL_2(\R)$) satisfies $M \subseteq E \subseteq L$.
+We first replace $E$ by the centered ellipse $E_0 := A(B_2^2)$: if $x \in M$, then $\pm x \in M \subseteq E$ write $x = A z_1 + v$ and $-x = A z_2 + v$ with $\|z_1\|, \|z_2\| \le 1$, so $x = A\bigl(\frac{z_1 - z_2}{2}\bigr) \in E_0$; if $z \in B_2^2$, then $A z + v = f(z) \in L$ and $A z - v = -f(-z) \in L$ (by origin-symmetry of $L$), so $A z = \frac{1}{2}(A z + v) + \frac{1}{2}(A z - v) \in L$ (by convexity of $L$).
+Thus $M \subseteq E_0 \subseteq L$.
+Now $h(s) := \|A^{-1}(u(s/2))\|^2 - 1$ is a pure quadratic form in $(\cos(s/2), \sin(s/2))$, hence a real degree-$1$ trigonometric polynomial in $s$ (\leandecl{trig\_\allowbreak{}poly\_\allowbreak{}d1}{647}).
+Along $2\varphi_1 < 2\psi_1 < 2\varphi_2 < 2\psi_2 < 2\varphi_1 + 2\pi$, we have $h(2\varphi_i) \ge 0$ (as $u(\varphi_i) \notin \intr(L)$), while $\|A^{-1}(u(\psi_i))\| = r_i^{-1}\|A^{-1}(r_i u(\psi_i))\| \le r_i^{-1}$ gives $h(2\psi_1) \le 0$ and $h(2\psi_2) < 0$, contradicting Proposition~\ref{prop:trig} for $d = 1$.
+\end{proof}
+
+\section{Extremal Ellipses and Maximal Circular Gap Bounds}\label{sec:extremal}
+
+Represent affine maps on $\R^2$ as $(M, v) \mapsto (p \mapsto M p + v)$ for $(M, v) \in \Mat_2(\R) \times \R^2$ (\leandecl{affMap}{1014}), where closed bounded subsets are compact (\leandecl{isCompact\_\allowbreak{}mat\_\allowbreak{}plane\_\allowbreak{}of\_\allowbreak{}bound}{1031}).
+
+\begin{proposition}[Determinant-extremal ellipses]\label{prop:extremal}
+Let $K \subset \R^2$ be a planar convex body.
+\begin{enumerate}[label=\textup{(\roman*)},nosep]
+  \item There exists $f \in \Aff(\R^2)$ with $\det f_{\mathrm{lin}} > 0$ and $f(B_2^2) \subseteq K$ maximizing $|\det g_{\mathrm{lin}}|$ over all $g \in \Aff(\R^2)$ with $g(B_2^2) \subseteq K$ \textup{(\leandecl{exists\_\allowbreak{}max\_\allowbreak{}inscribed}{1063})}; if $K$ is origin-symmetric, $f$ may be chosen in $\GL_2(\R)$ \textup{(\leandecl{exists\_\allowbreak{}max\_\allowbreak{}inscribed\_\allowbreak{}symm}{1143})}.
+  \item There exists $f \in \Aff(\R^2)$ with $\det f_{\mathrm{lin}} > 0$ and $K \subseteq f(B_2^2)$ minimizing $|\det g_{\mathrm{lin}}|$ over all $g \in \Aff(\R^2)$ with $K \subseteq g(B_2^2)$ \textup{(\leandecl{exists\_\allowbreak{}min\_\allowbreak{}circumscribed}{1169})}; if $K$ is origin-symmetric, $f$ may be chosen in $\GL_2(\R)$ \textup{(\leandecl{exists\_\allowbreak{}min\_\allowbreak{}circumscribed\_\allowbreak{}symm}{1329})}.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Fix $B(x_0, \rho) \subseteq K \subseteq B(0, R)$ with $0 < \rho \le R$ (taking $x_0 = 0$ when $K$ is origin-symmetric, since $0 = \frac{1}{2}x_0 + \frac{1}{2}(-x_0) \in \intr(K)$).
+
+(i) The set $\mathcal{F}_{\mathrm{in}} := \{(M, v) : M(B_2^2) + v \subseteq K\}$ contains $(\rho I_2, x_0)$ (with $\det = \rho^2 > 0$), is closed, and is bounded ($\|v\| \le R$ and $\|M e_j\| = \frac{1}{2}\|(M e_j + v) - (-M e_j + v)\| \le R$ for $j = 1, 2$), hence compact.
+A maximizer $(M_0, v_0)$ of $\det M$ satisfies $\det M_0 \ge \rho^2 > 0$, hence defines $f \in \Aff(\R^2)$; for any $g$ with $g(B_2^2) \subseteq K$, precomposing with $(z_1, z_2) \mapsto (z_1, -z_2)$ if $\det g_{\mathrm{lin}} < 0$ yields $|\det g_{\mathrm{lin}}| \le \det M_0$.
+When $K$ is origin-symmetric, maximize on the closed nonempty slice $v = 0$.
+
+(ii) Invert the parameterization: for $\det M > 0$, $K \subseteq M(B_2^2) + v$ holds iff $(A, w) = (M^{-1}, -M^{-1} v)$ lies in $\mathcal{F}_{\mathrm{out}} := \{(A, w) : \|A x + w\| \le 1\;\forall x \in K\}$, with $\det M = (\det A)^{-1}$.
+Here $\mathcal{F}_{\mathrm{out}}$ contains $((R + 1)^{-1} I_2, 0)$ (with $\det > 0$), is closed, and is bounded (since $x_0 \pm \frac{\rho}{2} e_j \in K$ yields $\|A e_j\| \le 2/\rho$ and $\|w\| \le 1 + \|A x_0\|$), hence compact.
+A maximizer $(A_0, w_0)$ of $\det A$ has $\det A_0 > 0$, and $f(z) := A_0^{-1}(z - w_0)$ minimizes $|\det g_{\mathrm{lin}}|$ (restricting to $w = 0$ when $K$ is origin-symmetric).
+\end{proof}
+
+Now consider normalized bodies $K \subseteq B_2^2 \subseteq L$ with $K \ne B_2^2$, $L \ne B_2^2$, $B_2^2$ minimum-circumscribed around $K$, and $B_2^2$ maximum-inscribed in $L$.
+Define the $2\pi$-periodic angular contact sets
+\[
+  S_K := \{\theta \in \R : u(\theta) \in K\}, \qquad S_L := \{\theta \in \R : u(\theta) \notin \intr(L)\}.
+\]
+
+\begin{lemma}[Contact sets and open gaps; \leandecl{extract\_\allowbreak{}open\_\allowbreak{}gap}{1359}, \leandecl{contact\_\allowbreak{}K\_\allowbreak{}props}{1409}, \leandecl{contact\_\allowbreak{}L\_\allowbreak{}props}{1465}]\label{lem:gaps}
+Both $S_K$ and $S_L$ are closed, $2\pi$-periodic, nonempty proper subsets of $\R$.
+Moreover, for any closed, $2\pi$-periodic, nonempty proper subset $S \subsetneq \R$ and any $t_0 \notin S$, there exist $c \in \R$ and $\alpha \in (0, \pi]$ such that $(c - \alpha, c + \alpha) \cap S = \emptyset$ and $c - \alpha, c + \alpha \in S$.
+\end{lemma}
+
+\begin{proof}
+Closedness and $2\pi$-periodicity are immediate from continuity and periodicity of $u$.
+If $S_K = \emptyset$, compactness puts $K \subseteq r B_2^2$ for some $r \in (0, 1)$, contradicting minimality of $B_2^2$; if $S_K = \R$, convexity of $K \supseteq \Sph$ gives $K = B_2^2$, contradiction.
+If $S_L = \emptyset$, compactness of $\Sph \subset \intr(L)$ and convexity put $(1 + \delta)B_2^2 \subseteq L$ ($\delta > 0$), contradicting maximality of $B_2^2$; if $L$ contains a point $y$ with $\|y\| > 1$, the convex hull of $y$ and a chord of $B_2^2$ orthogonal to $q := y/\|y\|$ contains $q$ in its interior, giving $q \in \intr(L)$ and $S_L \ne \R$.
+Finally, for $t_0 \notin S$, setting $a := \sup(S \cap [t_0 - 2\pi, t_0]) \in S$ and $b := \inf(S \cap [t_0, t_0 + 2\pi]) \in S$ gives $a < t_0 < b \le a + 2\pi$ and $(a, b) \cap S = \emptyset$; take $c := \frac{a + b}{2}$ and $\alpha := \frac{b - a}{2}$.
+\end{proof}
+
+\begin{proposition}[Sharp circular gap bounds; \leandecl{gap\_\allowbreak{}K\_\allowbreak{}le\_\allowbreak{}pi\_\allowbreak{}div\_\allowbreak{}three}{1540}, \leandecl{gap\_\allowbreak{}L\_\allowbreak{}le\_\allowbreak{}pi\_\allowbreak{}div\_\allowbreak{}three}{1774}, \leandecl{zero\_\allowbreak{}mem\_\allowbreak{}interior\_\allowbreak{}of\_\allowbreak{}gap}{1977}, \leandecl{gap\_\allowbreak{}K\_\allowbreak{}le\_\allowbreak{}pi\_\allowbreak{}div\_\allowbreak{}four}{2052}, \leandecl{gap\_\allowbreak{}L\_\allowbreak{}le\_\allowbreak{}pi\_\allowbreak{}div\_\allowbreak{}four}{2236}]\label{prop:gap-bounds}
+\leavevmode
+\begin{enumerate}[label=\textup{(\roman*)},nosep]
+  \item In the general normalized case, every open interval $(c - \alpha, c + \alpha)$ disjoint from $S_K$ satisfies $\alpha \le \pi/3$, every open interval $(c - \beta, c + \beta)$ disjoint from $S_L$ satisfies $\beta \le \pi/3$, and $0 \in \intr(K)$.
+  \item In the origin-symmetric normalized case, every open interval $(c - \alpha, c + \alpha)$ disjoint from $S_K$ satisfies $\alpha \le \pi/4$, and every open interval $(c - \beta, c + \beta)$ disjoint from $S_L$ satisfies $\beta \le \pi/4$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) Rotating by $R_{-c}$, assume $c = 0$.
+If $\alpha > \pi/3$, fix $\alpha' \in (\pi/3, \min(\alpha, \pi))$ so $c_0 := \cos\alpha' \in (-1, \frac{1}{2})$, and choose $\eta > 0$ small enough that the strictly convex quadratic $q(x) := (2 + 2\eta)x^2 + (1 + 3\eta)x - 1$ satisfies $q(c_0) < 0$ (as $2x^2 + x - 1 = (2x - 1)(x + 1) < 0$ on $(-1, \frac{1}{2})$); since $q(-1) = -\eta < 0$, we have $q(x) \le -\mu < 0$ on $[-1, c_0]$.
+The compact cap $\{p \in K : p_1 \ge c_0\}$ misses $\Sph$ (since $(-\alpha, \alpha) \cap S_K = \emptyset$), hence lies in $(1 - \sigma)B_2^2$ for some $\sigma > 0$.
+For small $\delta > 0$, define $g_{\delta}(x_1, x_2) := \bigl((1 + (1 + 2\eta)\delta)x_1 + (1 + 3\eta)\delta,\, (1 - \delta)x_2\bigr)$, which has $\det(g_{\delta,\mathrm{lin}}) = 1 + 2\eta\delta - (1 + 2\eta)\delta^2 > 1$.
+For $p \in K$ with $p_1 \ge c_0$, $\|g_{\delta}(p)\| \le 1 - \sigma + O(\delta) \le 1$; for $p \in K$ with $p_1 \le c_0$, using $p_2^2 \le 1 - p_1^2$ gives $\|g_{\delta}(p)\|^2 - 1 \le 2\delta\, q(p_1) + O(\delta^2) \le -2\mu\delta + O(\delta^2) < 0$.
+Thus $K \subseteq g_{\delta}^{-1}(B_2^2)$ with $\det(g_{\delta,\mathrm{lin}}^{-1}) < 1$, contradicting minimality of $B_2^2$.
+
+Dually, if $\beta > \pi/3$ with $(-\beta, \beta) \cap S_L = \emptyset$, choose $\beta' \in (\pi/3, \min(\beta, \pi))$, $c_0 := \cos\beta' \in (-1, \frac{1}{2})$, and $\eta > 0$ as above.
+Compactness of $\{z \in \Sph : z_1 \ge c_0\} \subset \intr(L)$ gives $\sigma > 0$ such that $B(z, \sigma) \subseteq L$ for all such $z$.
+For small $\delta > 0$, the same map $g_{\delta}$ has $\det(g_{\delta,\mathrm{lin}}) > 1$ and sends every $z \in \Sph$ into $L$ (into $B(z, \sigma) \subseteq L$ if $z_1 \ge c_0$, and into $B_2^2 \subseteq L$ via $\|g_{\delta}(z)\|^2 - 1 = 2\delta\, q(z_1) + O(\delta^2) < 0$ if $z_1 \le c_0$), so $g_{\delta}(B_2^2) \subseteq L$ by convexity of $L$, contradicting maximality of $B_2^2$.
+
+If $0 \notin \intr(K)$, pick $y_n \notin K$ with $y_n \to 0$ and let $x_n \in K$ minimize $\|x - y_n\|$ on compact $K$; convexity gives $\ip{\nu_n}{x} \ge \ip{\nu_n}{x_n} > \ip{\nu_n}{y_n}$ for all $x \in K$, where $\nu_n := (x_n - y_n)/\|x_n - y_n\| \in \Sph$.
+Any subsequential limit $u(\theta_0) \in \Sph$ of $(\nu_n)$ satisfies $\ip{u(\theta_0)}{x} \ge 0$ on $K$, leaving the open interval $(\theta_0 + \pi/2, \theta_0 + 3\pi/2)$ of half-width $\pi/2 > \pi/3$ disjoint from $S_K$, contradiction.
+
+(ii) Repeat the same perturbation with the centered diagonal map $g_{\delta}(x_1, x_2) := \bigl((1 + (1 + 2\eta)\delta)x_1,\, (1 - \delta)x_2\bigr) \in \GL_2(\R)$ ($\det g_{\delta} = 1 + 2\eta\delta - (1 + 2\eta)\delta^2 > 1$): if $\alpha > \pi/4$, pick $\alpha' \in (\pi/4, \min(\alpha, \pi/2))$ so $c_0 := \cos^2\alpha' < \frac{1}{2}$ and $\eta > 0$ with $(2 + 2\eta)c_0 - 1 < 0$; by origin-symmetry $\{p \in K : p_1^2 \ge c_0\} \subseteq (1 - \sigma)B_2^2$, while for $p_1^2 \le c_0$ one has $\|g_{\delta}(p)\|^2 - 1 \le 2\delta\bigl((2 + 2\eta)p_1^2 - 1\bigr) + O(\delta^2) < 0$, so $K \subseteq g_{\delta}^{-1}(B_2^2)$ with $\det g_{\delta}^{-1} < 1$. The bound $\beta \le \pi/4$ is identical on $z \in \Sph$ using $\{z \in \Sph : z_1^2 \ge c_0\} \subset \intr(L)$.
+\end{proof}
+
+\section{The Six-Point Circular Alternation Lemma}\label{sec:six}
+
+Note two immediate consequences of Proposition~\ref{prop:gap-bounds}(i): every open interval of length $> 2\pi/3$ meets both $S_K$ and $S_L$ (\leandecl{no\_\allowbreak{}long\_\allowbreak{}gap\_\allowbreak{}nonempty}{2418}), and if an open interval $(a, b)$ of exact length $2\pi/3$ is disjoint from a closed set $S$ with no open gap $> 2\pi/3$, then both $a, b \in S$ (\leandecl{endpoint\_\allowbreak{}mem\_\allowbreak{}of\_\allowbreak{}exact\_\allowbreak{}gap}{2431}, since $a \notin S$ would enlarge the open gap to $(a - \varepsilon, b)$).
+
+\begin{proposition}[Six-point circular alternation; \leandecl{exists\_\allowbreak{}six\_\allowbreak{}alt\_\allowbreak{}angles}{2447}]\label{prop:six-alt}
+Let $S_K, S_L \subset \R$ be closed subsets having no open gap of length $> 2\pi/3$, and let $\alpha, \beta \in (0, \pi/3]$ satisfy $-\alpha, \alpha \in S_K$ and $-\beta, \beta \in S_L$.
+Then there exist $r, \psi_1, \varphi_2 \in \R$ with $\psi_1 - r \in S_K$ and $\varphi_2 \in S_L$ such that
+\begin{equation}\label{eq:six-order}
+  \beta < \psi_1 < \varphi_2 < 2\pi + r - \alpha < 2\pi - \beta < 2\pi + r + \alpha < 2\pi + \beta.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+The three rightmost inequalities $2\pi + r - \alpha < 2\pi - \beta < 2\pi + r + \alpha < 2\pi + \beta$ hold if and only if $r \in I := (-\alpha - \beta,\, r_{\sup})$, where $r_{\sup} := \min(\alpha - \beta, \beta - \alpha) = -|\alpha - \beta|$.
+Here $I$ is nonempty of length $r_{\sup} - (-\alpha - \beta) = 2\min(\alpha, \beta) > 0$.
+Set $U := 2\pi + r_{\sup} - \alpha = 2\pi + \beta - 2\max(\alpha, \beta)$; since $\alpha, \beta \le \pi/3$, we have $U - \beta = 2\pi - 2\max(\alpha, \beta) \ge \frac{4\pi}{3}$.
+
+\emph{Case 1: $U - \beta > \frac{4\pi}{3}$.}
+Write $U - \beta = \frac{4\pi}{3} + 3\eta$ ($\eta > 0$).
+The open interval $(\beta + \frac{2\pi}{3} + \eta,\, U - \eta)$ has length $\frac{2\pi}{3} + \eta > \frac{2\pi}{3}$, hence contains some $\varphi_2 \in S_L$.
+Pick $r \in (r_{\sup} - \eta, r_{\sup}) \cap I$, so $2\pi + r - \alpha > U - \eta > \varphi_2$.
+Since $(\beta - r, \varphi_2 - r)$ has length $\varphi_2 - \beta > \frac{2\pi}{3}$, it contains some $\theta_1 \in S_K$; setting $\psi_1 := \theta_1 + r$ satisfies~\eqref{eq:six-order}.
+
+\emph{Case 2: $U - \beta = \frac{4\pi}{3}$} (i.e.\ $\max(\alpha, \beta) = \pi/3$, including $\alpha = \beta = \pi/3$).
+Consider the open interval $H := (\beta + \frac{2\pi}{3},\, \beta + \frac{4\pi}{3})$ of length $\frac{2\pi}{3}$.
+If there exists $\varphi_2 \in S_L \cap H$, then $\varphi_2 < U$ and $\varphi_2 - \beta > \frac{2\pi}{3}$, so picking $r \in I$ with $\varphi_2 < 2\pi + r - \alpha$ and $\theta_1 \in S_K \cap (\beta - r, \varphi_2 - r)$ gives $\psi_1 := \theta_1 + r$ satisfying~\eqref{eq:six-order}.
+Otherwise $H \cap S_L = \emptyset$; since $|H| = \frac{2\pi}{3}$, exact endpoint membership forces $\varphi_2 := \beta + \frac{2\pi}{3} \in S_L$.
+Now $I' := \{r \in I : \varphi_2 < 2\pi + r - \alpha\} = \bigl(r_{\sup} - \lambda,\, r_{\sup}\bigr)$ is a nonempty open interval of length $\lambda := \min\bigl(2\min(\alpha, \beta),\, \frac{2\pi}{3}\bigr) > 0$ (since $U - \varphi_2 = \frac{2\pi}{3}$).
+As $r$ ranges over $I'$, the union $\bigcup_{r \in I'}(\beta - r, \varphi_2 - r) = \bigl(\beta - r_{\sup},\, \beta + \frac{2\pi}{3} - r_{\sup} + \lambda\bigr)$ is an open interval of length $\frac{2\pi}{3} + \lambda > \frac{2\pi}{3}$, hence contains some $\theta_1 \in S_K$.
+Choosing $r \in I'$ with $\theta_1 \in (\beta - r, \varphi_2 - r)$ and setting $\psi_1 := \theta_1 + r$ yields~\eqref{eq:six-order}.
+\end{proof}
+
+\section{Pinned Affine Boundary Sliding (General Case)}\label{sec:affine}
+
+For a unit vector $p_0 \in \Sph$, a tilt angle $\tau \in \R$, and a threshold $b \in \R$, define the affine vector field $W = W_{p_0, \tau, b} : \R^2 \to \R^2$ (\leandecl{wField}{2548}) and affine family $T_{\varepsilon, b}$ ($\varepsilon \in \R$) by
+\begin{equation}\label{eq:wfield}
+  W(p) := (1 - \ip{p_0}{p})\, u(\tau) - b(p - p_0),
+  \qquad
+  T_{\varepsilon, b}(p) := p + \varepsilon W(p).
+\end{equation}
+
+\begin{lemma}[Properties of the pinned affine family; \leandecl{wField\_\allowbreak{}self}{2554}, \leandecl{inner\_\allowbreak{}wField}{2559}, \leandecl{norm\_\allowbreak{}wField\_\allowbreak{}sq\_\allowbreak{}le}{2580}, \leandecl{pert\_\allowbreak{}norm\_\allowbreak{}le\_\allowbreak{}one}{2675}, \leandecl{pert\_\allowbreak{}norm\_\allowbreak{}gt\_\allowbreak{}one}{2699}, \leandecl{pertAffEquiv}{2714}]\label{lem:wfield}
+Let $p_0 \in \Sph$ and $\tau, b \in \R$.
+\begin{enumerate}[label=\textup{(\roman*)},nosep]
+  \item \emph{Exact pinning:} $W(p_0) = 0$, so $T_{\varepsilon, b}(p_0) = p_0$ for all $\varepsilon, b \in \R$.
+  \item \emph{Radial factorization:} for every $p \in \R^2$,
+  \[
+    \ip{p}{W(p)} = (1 - \ip{p_0}{p})\bigl(\ip{u(\tau)}{p} - b\bigr) + b\bigl(1 - \|p\|^2\bigr).
+  \]
+  \item \emph{Uniform quadratic cancellation:} if $|b| \le 3$ and $\|p\| \le 1$, then $\|W(p)\|^2 \le 32(1 - \ip{p_0}{p})$ (and for $|b| \le 1$, $\|W(p)\|^2 \le 8(1 - \ip{p_0}{p}) \le 16$, so $\|W(p)\| \le 4$).
+  \item \emph{Inward contraction and outward protrusion:} for $|b| \le 1$ and $\gamma > 0$, there exists $\varepsilon_0(\gamma) > 0$ such that for all $0 < \varepsilon \le \varepsilon_0(\gamma)$, every $p \in B_2^2$ with $\ip{u(\tau)}{p} \le b - \gamma$ satisfies $\|T_{\varepsilon, b}(p)\| \le 1$, while every $q \in \Sph \setminus \{p_0\}$ with $\ip{u(\tau)}{q} > b$ satisfies $\|T_{\varepsilon, b}(q)\| > 1$, and $R_r \circ T_{\varepsilon, b} \in \Aff(\R^2)$ is invertible for every $r \in \R$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) Clear from $\ip{p_0}{p_0} = 1$.
+(ii) Expand $\ip{p}{W(p)} = (1 - \ip{p_0}{p})\ip{u(\tau)}{p} - b(\|p\|^2 - \ip{p_0}{p})$ and rewrite $-(\|p\|^2 - \ip{p_0}{p}) = -(1 - \ip{p_0}{p}) + (1 - \|p\|^2)$.
+(iii) For $\|p_0\| = 1$ and $\|p\| \le 1$, we have $0 \le 1 - \ip{p_0}{p} \le 2$, $|\ip{u(\tau)}{p - p_0}| \le 2$, and $\|p - p_0\|^2 = 1 + \|p\|^2 - 2\ip{p_0}{p} \le 2(1 - \ip{p_0}{p})$, so $\|W(p)\|^2 = (1 - \ip{p_0}{p})^2 - 2b(1 - \ip{p_0}{p})\ip{u(\tau)}{p - p_0} + b^2\|p - p_0\|^2 \le (2 + 4|b| + 2b^2)(1 - \ip{p_0}{p})$ (giving $\le 8(1 - \ip{p_0}{p})$ for $|b| \le 1$ and $\le 32(1 - \ip{p_0}{p})$ for $|b| \le 3$).
+(iv) By~(ii) and~(iii), for $|b| \le 1$, $p \in B_2^2$ with $\ip{u(\tau)}{p} \le b - \gamma$, and $0 < \varepsilon \le \min(\gamma/4, 1/4)$,
+\[
+  \|T_{\varepsilon, b}(p)\|^2 - 1
+  \le -(1 - 2\varepsilon b)(1 - \|p\|^2) - \varepsilon(2\gamma - 8\varepsilon)(1 - \ip{p_0}{p}) \le 0.
+\]
+For $q \in \Sph \setminus \{p_0\}$ with $\ip{u(\tau)}{q} > b$, one has $1 - \|q\|^2 = 0$ and $1 - \ip{p_0}{q} = \frac{1}{2}\|q - p_0\|^2 > 0$, so $\|T_{\varepsilon, b}(q)\|^2 = 1 + 2\varepsilon(1 - \ip{p_0}{q})(\ip{u(\tau)}{q} - b) + \varepsilon^2\|W(q)\|^2 > 1$.
+Finally, the linear part $v \mapsto (1 - \varepsilon b)v - \varepsilon\ip{p_0}{v}u(\tau)$ has determinant $(1 - \varepsilon b)(1 - \varepsilon b - \varepsilon\ip{p_0}{u(\tau)}) > 0$ for $0 < \varepsilon < 1/4$, so $T_{\varepsilon, b}$ and $R_r \circ T_{\varepsilon, b}$ belong to $\Aff(\R^2)$.
+\end{proof}
+
+Both parts of Theorem~\ref{thm:main} select the critical parameter $b^*$ by the same compact infimum lemma.
+
+\begin{lemma}[Abstract boundary sliding; \leandecl{slide\_\allowbreak{}contact}{2850}]\label{lem:slide}
+Let $K_0 \subset \R^2$ be compact, $L_0 \subset \R^2$ closed, $A \subseteq K_0$ closed, $b_0 < b_1$, and $G : \R \times \R^2 \to \R^2$ continuous.
+Suppose: \textup{(1)} $G(b_1, A) \subseteq B_2^2$; \textup{(2)} for every $b \in [b_0, b_1]$, $G(b, A) \subseteq B_2^2$ implies $G(b, K_0) \subseteq L_0$; and \textup{(3)} there exists $q_0 \in A$ with $\|G(b_0, q_0)\| > 1$.
+Then there exist $b^* \in (b_0, b_1]$ and $q_* \in A$ such that $G(b^*, K_0) \subseteq L_0$ and $\|G(b^*, q_*)\| = 1$.
+\end{lemma}
+
+\begin{proof}
+The set $\mathcal{E} := \{b \in [b_0, b_1] : G(b, A) \subseteq B_2^2\}$ is closed (by continuity of $G$), contains $b_1$ by~(1), and avoids $b_0$ by~(3), so $b^* := \inf\mathcal{E}$ lies in $(b_0, b_1] \cap \mathcal{E}$ and satisfies $G(b^*, K_0) \subseteq L_0$ by~(2).
+Note $A$ is compact and nonempty ($q_0 \in A$).
+If $\|G(b^*, x)\| < 1$ for every $x \in A$, then $\max_{x \in A}\|G(b^*, x)\| < 1$, and uniform continuity of $G$ on $[b_0, b_1] \times A$ produces $b' \in [b_0, b^*)$ with $G(b', A) \subseteq B_2^2$, contradicting $b^* = \inf\mathcal{E}$.
+Hence some $q_* \in A$ satisfies $\|G(b^*, q_*)\| = 1$.
+\end{proof}
+
+\begin{proposition}[Normalized affine case; \leandecl{general\_\allowbreak{}unit\_\allowbreak{}case}{2905}]\label{prop:gen-unit}
+If $K \subseteq B_2^2 \subseteq L$ are normalized determinant-extremal planar convex bodies with $K \ne B_2^2$ and $L \ne B_2^2$, then there exists $g \in \Aff(\R^2)$ with $g(K) \subseteq L$ and no ellipse between $g(K)$ and $L$.
+\end{proposition}
+
+\begin{proof}
+By Lemma~\ref{lem:gaps} and Proposition~\ref{prop:gap-bounds}(i), after independently rotating $K$ and $L$ (preserving $B_2^2$ and determinant extremality), $S_K$ has a maximal open gap $(-\alpha, \alpha)$ with $\pm\alpha \in S_K$ and $S_L$ has a maximal open gap $(-\beta, \beta)$ with $\pm\beta \in S_L$, where $\alpha, \beta \in (0, \pi/3]$ and $0 \in \intr(K)$.
+Apply Proposition~\ref{prop:six-alt} to obtain $r, \psi_1, \varphi_2$ with $\theta_1 := \psi_1 - r \in S_K$, $\varphi_2 \in S_L$, and~\eqref{eq:six-order}.
+Put $\varphi_1 := \beta$, $\varphi_3 := 2\pi - \beta$, $\psi_2^0 := 2\pi + r - \alpha$, $\psi_3^0 := 2\pi + r + \alpha$, and choose $\delta_{\theta} > 0$ smaller than one-third of each of the six gaps in~\eqref{eq:six-order}.
+Put $p_0 := u(\theta_1)$, $p_2 := u(-\alpha)$, and $p_3 := u(\alpha)$ in $K \cap \Sph$; note $p_0 \ne p_2$ and $p_0 \ne p_3$ because $\beta < \psi_1 < \psi_2^0 < \psi_3^0 < \beta + 2\pi$.
+
+Choose a small positive tilt $\tau \in \bigl(0, \frac{1}{4}\min(\delta_{\theta}, \beta - (r + \alpha))\bigr)$.
+Since $\alpha \in (0, \pi/3]$ and $\tau \in (0, \pi/2)$, the levels $c_2 := \ip{u(\tau)}{p_2} = \cos(\alpha + \tau)$ and $c_3 := \ip{u(\tau)}{p_3} = \cos(\alpha - \tau)$ satisfy
+\[
+  c_3 - c_2 = 2\sin\alpha\sin\tau > 0, \qquad c_3 \le 1,
+\]
+and $\{u(\theta) : \ip{u(\tau)}{u(\theta)} \ge c_2\}$ is the arc $\theta \in [-\alpha, \alpha + 2\tau]$ modulo $2\pi$.
+Since $r + \alpha + 2\tau < \beta$, choose small disjoint closed neighborhoods $A_2$ of $p_2$ and $A_3$ of $p_3$ such that: (a) every $z \in \Sph$ with $\ip{u(\tau)}{z} \ge c_2$ lies either in $\intr(A_2)$, in $\intr(A_3)$, or on the gap $(-\alpha, \alpha)$ where $K$ misses $\Sph$; and (b) $R_r(A_3 \cap \Sph)$ lies strictly inside $\{u(\theta) : \theta \in (-\beta, \beta)\} \subset \intr(L)$, so a closed $\sigma_L$-neighborhood of $R_r(A_3 \cap B_2^2)$ (shrinking $A_3$ slightly) lies in $L$ for some $\sigma_L > 0$.
+By compactness of $K \setminus (\intr(A_2) \cup \intr(A_3))$, pick $0 < \gamma < \frac{1}{4}(c_3 - c_2)$ and $\sigma_K > 0$ so small that every $p \in K \setminus (A_2 \cup A_3)$ with $\ip{u(\tau)}{p} \ge c_2 - 2\gamma$ satisfies $\|p\| \le 1 - \sigma_K$, and shrink $A_2$ around $p_2$ so that $\ip{u(\tau)}{p} \le c_2 + \gamma$ for all $p \in A_2$ and $|c_2 \pm 2\gamma| \le 1$.
+
+Put $b_0 := c_2 - \gamma$ and $b_1 := c_2 + 2\gamma < c_3 \le 1$, and define $G(b, p) := R_r(T_{\varepsilon, b}(p))$ for $\varepsilon > 0$ chosen small enough that Lemma~\ref{lem:wfield}(iv) holds on $[b_0, b_1]$, $4\varepsilon < \min(\sigma_K, \sigma_L)$, $0 \in \intr(G(b, K))$ for all $b \in [b_0, b_1]$, and every $q \in A_2$ (resp.\ $q = p_3$) has polar angle of $G(b, q)$ within $\delta_{\theta}$ of $\psi_2^0$ (resp.\ $\psi_3^0$).
+On $A := K \cap A_2$:
+\begin{itemize}[nosep]
+  \item at $b_1$, every $p \in A$ has $\ip{u(\tau)}{p} \le c_2 + \gamma = b_1 - \gamma$, so $\|G(b_1, p)\| \le 1$;
+  \item if $b \in [b_0, b_1]$ and $G(b, A) \subseteq B_2^2$, then every $p \in K$ satisfies $G(b, p) \in L$ (in $B_2^2 \subseteq L$ if $p \in A$; in $L$ by $\sigma_L$-slack if $p \in K \cap A_3$; in $B_2^2$ by Lemma~\ref{lem:wfield}(iv) if $p \notin A_2 \cup A_3$ and $\ip{u(\tau)}{p} \le b - \gamma$; and in $B_2^2$ via $\|G(b, p)\| \le 1 - \sigma_K + 4\varepsilon < 1$ if $p \notin A_2 \cup A_3$ and $\ip{u(\tau)}{p} > b - \gamma \ge c_2 - 2\gamma$);
+  \item at $b_0$, $p_2 \in A \cap (\Sph \setminus \{p_0\})$ has $\ip{u(\tau)}{p_2} = c_2 > b_0$, so $\|G(b_0, p_2)\| > 1$.
+\end{itemize}
+Lemma~\ref{lem:slide} yields $b^* \in (b_0, b_1]$ and $q_2 \in A$ such that $g := R_r \circ T_{\varepsilon, b^*} \in \Aff(\R^2)$ satisfies $g(K) \subseteq L$ and $\|g(q_2)\| = 1$.
+Now $0 \in \intr(g(K))$, $g(p_0) = R_r(p_0) = u(\psi_1) \in g(K)$ ($r_1 = 1$, by pinning), $g(q_2) = u(\psi_2) \in g(K)$ ($r_2 = 1$, with $|\psi_2 - \psi_2^0| < \delta_{\theta}$), and $g(p_3) = r_3 u(\psi_3) \in g(K)$ with $r_3 = \|g(p_3)\| > 1$ (since $p_3 \in \Sph \setminus \{p_0\}$ and $\ip{u(\tau)}{p_3} = c_3 > b_1 \ge b^*$) and $|\psi_3 - \psi_3^0| < \delta_{\theta}$.
+Since $\varphi_1 < \psi_1 < \varphi_2 < \psi_2 < \varphi_3 < \psi_3 < \varphi_1 + 2\pi$ and $u(\varphi_1), u(\varphi_2), u(\varphi_3) \notin \intr(L)$, Proposition~\ref{prop:obstruct}(i) shows that no ellipse lies between $g(K)$ and $L$.
+\end{proof}
+
+\section{Symmetric Linear Sliding and Proof of Theorem~\ref{thm:main}}\label{sec:symm}
+
+For $\tau \in \R$, $\varepsilon > 0$, and $b \in [0, 1]$, consider the rank-one perturbation of a homothety (\leandecl{linPert}{3342}, \leandecl{linPertEquiv}{3405})
+\begin{equation}\label{eq:linpert}
+  S_{\varepsilon, b}(p) := (1 - \varepsilon b)p + \varepsilon\ip{u(\tau)}{p}\, u(\tau),
+\end{equation}
+which satisfies $\|S_{\varepsilon, b}(p)\|^2 = (1 - \varepsilon b)^2\|p\|^2 + \varepsilon(2 - 2\varepsilon b + \varepsilon)\ip{u(\tau)}{p}^2$ and $\|S_{\varepsilon, b}(p) - p\| \le 2\varepsilon\|p\|$.
+For $0 < \varepsilon < 1/4$ and $b \in [0, 1]$, $S_{\varepsilon, b}$ lies in $\GL_2(\R)$ (with positive eigenvalues $1 - \varepsilon b$ and $1 - \varepsilon b + \varepsilon$), contracts every $p \in B_2^2$ with $\ip{u(\tau)}{p}^2 \le b - \gamma$ into $B_2^2$ once $\varepsilon \le \gamma/2$ (\leandecl{linPert\_\allowbreak{}norm\_\allowbreak{}le\_\allowbreak{}one}{3345}), and expands every $q \in \Sph$ with $\ip{u(\tau)}{q}^2 > b$ to $\|S_{\varepsilon, b}(q)\| > 1$ (\leandecl{linPert\_\allowbreak{}norm\_\allowbreak{}gt\_\allowbreak{}one}{3371}).
+
+\begin{proposition}[Normalized origin-symmetric case; \leandecl{symm\_\allowbreak{}unit\_\allowbreak{}case}{3538}]\label{prop:symm-unit}
+If $K \subseteq B_2^2 \subseteq L$ are normalized determinant-extremal origin-symmetric planar convex bodies with $K \ne B_2^2$ and $L \ne B_2^2$, then there exists $g \in \GL_2(\R)$ with $g(K) \subseteq L$ and no ellipse between $g(K)$ and $L$.
+\end{proposition}
+
+\begin{proof}
+By Lemma~\ref{lem:gaps} and Proposition~\ref{prop:gap-bounds}(ii), rotate $K$ and $L$ so that $(-\alpha, \alpha)$ and $(-\beta, \beta)$ are maximal open gaps of $S_K$ and $S_L$ with $\alpha, \beta \in (0, \pi/4]$, $\pm\alpha \in S_K$, and $\pm\beta \in S_L$.
+By origin-symmetry, $S_K$ and $S_L$ are $\pi$-periodic; hence $\varphi_1 := \beta \in S_L$, $\varphi_2 := \pi - \beta \in S_L$, and both $(-\beta, \beta)$ and $(\pi - \beta, \pi + \beta)$ are disjoint from $S_L$.
+Set $r := -\max(\alpha, \beta)$ and put $\psi_1^0 := \pi + r - \alpha$, $\psi_2^0 := \pi + r + \alpha$.
+Because $0 < \alpha, \beta \le \pi/4$, all four strict half-circle inequalities hold simultaneously:
+\[
+  \beta < \frac{\pi}{2} \le \pi - \max(\alpha, \beta) - \alpha < \pi - \beta < \pi - \max(\alpha, \beta) + \alpha < \pi + \beta = \varphi_1 + \pi.
+\]
+
+Choose a tiny positive tilt $\tau > 0$ with $r + \alpha + 2\tau < \beta$.
+Since $0 < \alpha \le \pi/4$, the squared projections of $q_1^0 := u(\pi - \alpha) = -u(-\alpha) \in K$ and $q_2 := u(\pi + \alpha) = -u(\alpha) \in K$ satisfy
+\[
+  c_2 := \ip{u(\tau)}{q_2}^2 = \cos^2(\alpha - \tau) > \cos^2(\alpha + \tau) = \ip{u(\tau)}{q_1^0}^2 =: c_1 > 0,
+\]
+as $c_2 - c_1 = \sin(2\alpha)\sin(2\tau) > 0$, and $\{u(\theta) : \ip{u(\tau)}{u(\theta)}^2 \ge c_1\}$ consists of the two antipodal arcs $[-\alpha, \alpha + 2\tau]$ and $[\pi - \alpha, \pi + \alpha + 2\tau]$ (\leandecl{cos\_\allowbreak{}sq\_\allowbreak{}le\_\allowbreak{}on\_\allowbreak{}Icc}{3451}).
+Using origin-symmetry of $K$, $L$, and $\|S_{\varepsilon, b}(\cdot)\|$ together with uniform gap slack on $(-\alpha, \alpha) \cup (\pi - \alpha, \pi + \alpha)$ (\leandecl{symm\_\allowbreak{}radial\_\allowbreak{}slack}{3464}) and uniform $\intr(L)$-slack around $R_r(\pm u(\alpha))$, take a small closed neighborhood $A_1$ of $q_1^0$, put $A := K \cap A_1$ (controlling $K \cap (-A_1)$ automatically by parity), and set $[b_0, b_1] := [c_1 - \gamma, c_1 + 2\gamma]$ with $0 < 3\gamma < c_2 - c_1$ and $b_0 > 0$.
+For sufficiently small $\varepsilon > 0$, Lemma~\ref{lem:slide} applied to $G(b, p) := R_r(S_{\varepsilon, b}(p))$ yields $b^* \in (b_0, b_1]$ and $q_1 \in A$ such that $g := R_r \circ S_{\varepsilon, b^*} \in \GL_2(\R)$ satisfies $g(K) \subseteq L$ and $\|g(q_1)\| = 1$ (with polar angle $\psi_1 \in (\beta, \pi - \beta)$), while $q_2 \in K \cap \Sph$ has $\ip{u(\tau)}{q_2}^2 = c_2 > b_1 \ge b^*$ and thus $r_2 := \|g(q_2)\| > 1$ (with polar angle $\psi_2 \in (\pi - \beta, \pi + \beta)$).
+Since $g(K)$ is origin-symmetric, Proposition~\ref{prop:obstruct}(ii) excludes every ellipse between $g(K)$ and $L$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Given non-elliptical planar convex bodies $K, L \subset \R^2$, apply Proposition~\ref{prop:extremal} to pick a minimum-determinant circumscribed ellipse $f_K(B_2^2) \supseteq K$ and a maximum-determinant inscribed ellipse $f_L(B_2^2) \subseteq L$ (with $f_K, f_L \in \GL_2(\R)$ when $K, L$ are origin-symmetric).
+By invariance of planar convex bodies under affine equivalences (\leandecl{isConvexBody\_\allowbreak{}affine\_\allowbreak{}image}{3963}) and multiplicativity of $\det$, the bodies $K_1 := f_K^{-1}(K)$ and $L_1 := f_L^{-1}(L)$ satisfy the normalized hypotheses of Proposition~\ref{prop:gen-unit} (resp.\ Proposition~\ref{prop:symm-unit}), yielding $g \in \Aff(\R^2)$ (resp.\ $g \in \GL_2(\R)$) with $g(K_1) \subseteq L_1$ and no intermediate ellipse.
+Set $e := f_L \circ g \circ f_K^{-1} \in \Aff(\R^2)$ (resp.\ $\GL_2(\R)$).
+Then $e(K) = f_L(g(K_1)) \subseteq f_L(L_1) = L$, and any ellipse $E$ with $e(K) \subseteq E \subseteq L$ would pull back to an ellipse $f_L^{-1}(E)$ with $g(K_1) \subseteq f_L^{-1}(E) \subseteq L_1$, a contradiction.
+\end{proof}
+
+\section{Proofs of Corollaries~\ref{cor:hfp}, \ref{cor:highdim}, and~\ref{cor:lorentz}}\label{sec:corollaries}
+
+\begin{proof}[Proof of Corollary~\ref{cor:hfp}]
+Sufficiency is trivial (factor $\varphi$ through $X$ or $Y$ via the identity).
+Conversely, assume neither $X$ nor $Y$ is isometrically a real Hilbert space (cf.~\cite{Ami86}, \cite[Proposition~7.3]{DJT95}, \cite[Proposition~5.4]{AMH25}).
+By the Jordan--von Neumann theorem~\cite{JvN35}, $Y$ violates the parallelogram law on a linearly independent pair $y_1, y_2$, so $F := \spn\{y_1, y_2\} \subseteq Y$ (inclusion $j : F \hookrightarrow Y$) is a $2$-dimensional subspace not isometric to $\ell_2^2$.
+Similarly, $X^*$ is not isometric to a real Hilbert space (else $X^{**}$ would be Hilbertian and $X \hookrightarrow X^{**}$ would satisfy the parallelogram law), so $X^*$ contains a $2$-dimensional subspace $W = \spn\{\ell_1, \ell_2\}$ not isometric to $\ell_2^2$; putting $N := \ker\ell_1 \cap \ker\ell_2$ and $q : X \twoheadrightarrow Q := X / N$, the dual $Q^*$ is isometric to $W$, whence $\dim Q = 2$ and $Q$ is not isometric to $\ell_2^2$.
+
+Under linear identifications $Q \cong \R^2$ and $F \cong \R^2$, the closed unit balls $B_Q$ and $B_F$ are non-elliptical origin-symmetric planar convex bodies.
+Theorem~\ref{thm:main}(ii) furnishes $T \in \GL(Q, F)$ with $T(B_Q) \subseteq B_F$ (so $0 < \|T\| \le 1$) and no ellipse $E \subset F$ satisfying $T(B_Q) \subseteq E \subseteq B_F$.
+Define $\varphi := j \circ T \circ q \in \cB(X, Y)$; then $\|\varphi\| = \|T\| \le 1$.
+If $\gamma_2(\varphi) = \|\varphi\| \le 1$, then for each $n \ge 1$ there exist a real Hilbert space $H_n$, $B_n \in \cB(X, H_n)$, and $A_n \in \cB(H_n, Y)$ with $\varphi = A_n B_n$, $\|A_n\| = 1$, and $\|B_n\| \le 1 + \frac{1}{n}$.
+Put $M_n := \overline{B_n(X)} \subseteq H_n$; since $A_n(B_n(X)) = j(F)$ is $2$-dimensional (hence closed), $A_n(M_n) = j(F)$, and the orthogonal complement $K_n := (\ker(A_n|_{M_n}))^{\perp} \subseteq M_n$ is $2$-dimensional (with orthogonal projection $P_n : M_n \to K_n$ and an isometry $U_n : \ell_2^2 \xrightarrow{\sim} K_n$).
+Then $\widetilde{A}_n := j^{-1} A_n U_n : \ell_2^2 \to F$ is injective with $\|\widetilde{A}_n\| \le 1$, so $U_n^{-1} P_n B_n$ vanishes on $N = \ker(T \circ q)$ and descends to $\overline{B}_n : Q \to \ell_2^2$ with $\|\overline{B}_n\| \le 1 + \frac{1}{n}$ and $T = \widetilde{A}_n \overline{B}_n$.
+By compactness of closed balls in $\cB(\ell_2^2, F)$ and $\cB(Q, \ell_2^2)$, a subsequential limit satisfies $T = A_0 B_0$ with $\|A_0\|, \|B_0\| \le 1$, and invertibility of $T$ implies $A_0 \in \GL(\ell_2^2, F)$.
+Then $E := A_0(B_2^2)$ is an ellipse with $T(B_Q) \subseteq E \subseteq B_F$, contradiction. Hence $\gamma_2(\varphi) > 1 \ge \|\varphi\|$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:highdim}]
+The spaces $X = (\R^d, \|\cdot\|_K)$ and $Y = (\R^d, \|\cdot\|_L)$ are not isometric to $\ell_2^d$, so Corollary~\ref{cor:hfp} yields $\varphi \in \cB(X, Y)$ with $\|\varphi\| \le 1 < \gamma_2(\varphi)$.
+Pick any $\psi \in \GL_d(\R)$ with $\|\psi\|_{X \to Y} = 1$, and put $\varphi_t := (1 + t)^{-1}(\varphi + t\psi)$ for $t > 0$.
+Since $\det(\varphi + t\psi)$ is a degree-$d$ polynomial with leading coefficient $\det\psi \ne 0$, $\varphi_t \in \GL_d(\R)$ for all sufficiently small $t > 0$, with $\|\varphi_t\|_{X \to Y} \le 1$ (so $\varphi_t(K) \subseteq L$) and $\gamma_2(\varphi_t) \ge (1 + t)^{-1}(\gamma_2(\varphi) - t\gamma_2(\psi)) > 1$.
+Any ellipsoid $E = f(B_2^d)$ with $\varphi_t(K) \subseteq E \subseteq L$ would symmetrize to $f_{\mathrm{lin}}(B_2^d)$ (as in Proposition~\ref{prop:obstruct}(ii)) and give $\gamma_2(\varphi_t) \le 1$, contradiction.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:lorentz}]
+Applying linear automorphisms in $\GL_3(\R)$ so that $(u, t) \mapsto t$ is strictly positive on $C_i \setminus \{0\}$, each cross-section $K_i := \{x \in \R^2 : (x, 1) \in C_i\}$ is a non-elliptical planar convex body with $C_i = \{(tx, t) : t \ge 0,\, x \in K_i\}$.
+Theorem~\ref{thm:main}(i) gives $e(x) = A x + v \in \Aff(\R^2)$ with $e(K_1) \subseteq K_2$ and no intermediate ellipse; set $\Phi(u, t) := (A u + t v, t) \in \GL_3(\R)$, so $\Phi(C_1) \subseteq C_2$.
+If $Q = g(\mathsf{L}_3)$ ($g \in \GL_3(\R)$) satisfied $\Phi(C_1) \subseteq Q \subseteq C_2$, write $g^{-1}(u, t) = (B u + t c,\, \ip{a}{u} + \lambda t)$ and put $E := \{y \in \R^2 : (y, 1) \in Q\} = \{y : \|B y + c\| \le \ip{a}{y} + \lambda\}$, which satisfies $e(K_1) \subseteq E \subseteq K_2$.
+For every $d \in \R^2 \setminus \{0\}$, the quadratic form $q(d) := \|B d\|^2 - \ip{a}{d}^2$ is strictly positive (else, replacing $d$ by $-d$ so $\ip{a}{d} \ge 0$, we get $(d, 0) \in Q$ and $y_0 + s d \in K_2$ for $y_0 \in E$ and all $s \ge 0$, contradicting compactness of $K_2$); also $\ip{a}{y} + \lambda > 0$ on $E$ (since $g^{-1}(y, 1) \ne 0$).
+Positive definiteness of $q$ and $\intr(E) \ne \emptyset$ express $E$ as a sublevel set $\{y : q(y - y_*) \le \mu\}$ ($\mu > 0$), i.e.\ an ellipse between $e(K_1)$ and $K_2$, contradiction.
+\end{proof}
+
+\begin{remark}[Open directions]\label{rem:open}
+While Theorem~\ref{thm:main}(i) settles the general affine question for $d = 2$ and Corollary~\ref{cor:highdim} settles the centrally symmetric $\GL_d(\R)$ question for all $d \ge 2$, the non-symmetric affine ellipsoid-sandwiching question for $d \ge 3$~\cite{Aub24} and the characterization of complex HFP pairs~\cite[\S5]{AMH25} remain open.
+\end{remark}
+
+\section{Formal Verification in Lean 4}\label{sec:lean}
+
+Theorem~\ref{thm:main} is formalized end-to-end in Lean~4 (\texttt{leanprover/lean4:v4.35.0-rc2}) in the self-contained 4,142-line file \texttt{Mathoverflow479376.lean}, importing only six core Mathlib modules (neither measure theory nor Hahn--Banach is imported):
+\begin{quote}\small\raggedright
+\texttt{Algebra.Polynomial.Roots}, \texttt{Analysis.Complex.Trigonometric}, \texttt{Analysis.InnerProductSpace.PiL2}, \texttt{LinearAlgebra.AffineSpace.AffineEquiv}, \texttt{LinearAlgebra.Determinant}, \texttt{LinearAlgebra.Matrix.ToLinearEquiv}.
+\end{quote}
+Table~\ref{tab:alignment} gives the exact declaration alignment.
+
+\begin{table}[ht]
+\centering
+\caption{Alignment between paper statements and declarations in \texttt{Mathoverflow479376.lean}.}\label{tab:alignment}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.34\textwidth}>{\raggedright\arraybackslash}p{0.49\textwidth}r@{}}
+\toprule
+\textbf{Paper reference} & \textbf{Lean declaration (\texttt{Mathoverflow479376.*})} & \textbf{Lines} \\
+\midrule
+Definition~\ref{def:basic} & \texttt{Plane}, \texttt{IsConvexBody}, \texttt{IsEllipse}, \texttt{HasNoEllipseBetween}, \texttt{IsOriginSymmetric} & 58--74 \\
+Planar vectors and $\SO(2)$ & \texttt{uvec}, \texttt{rotEquiv} & 138--401 \\
+Lemma~\ref{lem:lagrange}, Proposition~\ref{prop:trig} & \texttt{lagrange\_sum\_eq\_zero}, \texttt{exp\_sub\_eq\_sin}, \texttt{trig\_alternation\_sum}, \texttt{denom\_sign\_of\_cyclic}, \texttt{no\_six\_alt}, \texttt{no\_four\_alt} & 407--780 \\
+Proposition~\ref{prop:obstruct} & \texttt{hasNoEllipseBetween\_of\_six}, \texttt{hasNoEllipseBetween\_of\_four\_symm} & 782--1010 \\
+Proposition~\ref{prop:extremal} & \texttt{affMap}, \texttt{isCompact\_mat\_plane\_of\_bound}, \texttt{exists\_max\_inscribed}, \texttt{exists\_max\_inscribed\_symm}, \texttt{exists\_min\_circumscribed}, \texttt{exists\_min\_circumscribed\_symm} & 1014--1355 \\
+Lemma~\ref{lem:gaps} & \texttt{extract\_open\_gap}, \texttt{contact\_K\_props}, \texttt{contact\_L\_props} & 1359--1538 \\
+Proposition~\ref{prop:gap-bounds} & \texttt{gap\_K\_le\_pi\_div\_three}, \texttt{gap\_L\_le\_pi\_div\_three}, \texttt{zero\_mem\_interior\_of\_gap}, \texttt{gap\_K\_le\_pi\_div\_four}, \texttt{gap\_L\_le\_pi\_div\_four} & 1540--2414 \\
+Proposition~\ref{prop:six-alt} & \texttt{no\_long\_gap\_nonempty}, \texttt{endpoint\_mem\_of\_exact\_gap}, \texttt{exists\_six\_alt\_angles} & 2418--2542 \\
+Lemma~\ref{lem:wfield} & \texttt{wField}, \texttt{wField\_self}, \texttt{inner\_wField}, \texttt{norm\_wField\_sq\_le}, \texttt{pert\_norm\_le\_one}, \texttt{pert\_norm\_gt\_one}, \texttt{pertAffEquiv} & 2548--2848 \\
+Lemma~\ref{lem:slide}, Proposition~\ref{prop:gen-unit} & \texttt{slide\_contact}, \texttt{general\_unit\_case} & 2850--3337 \\
+Equation~\eqref{eq:linpert}, Proposition~\ref{prop:symm-unit} & \texttt{linPert}, \texttt{linPert\_norm\_le\_one}, \texttt{linPert\_norm\_gt\_one}, \texttt{linPertEquiv}, \texttt{cos\_sq\_le\_on\_Icc}, \texttt{symm\_radial\_slack}, \texttt{symm\_unit\_case} & 3342--3947 \\
+Theorem~\ref{thm:main} & \texttt{mathoverflow\_479376}, \texttt{mathoverflow\_479376\_affine}, \texttt{mathoverflow\_479376\_symmetric} & 3973--4120 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The module contains zero \texttt{sorry}, zero \texttt{decide} or \texttt{native\_decide} tactics, zero \texttt{maxHeartbeats} overrides, and zero custom axioms, compiling with zero warnings when \texttt{warningAsError} and the Mathlib standard linter set are enabled.
+Both the \texttt{\#print axioms} checks (lines~4126--4141) and independent kernel verification via \texttt{comparator} against the 53-line specification \texttt{Challenge.lean} verify that all three exported theorems depend strictly on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+
+\section*{Acknowledgements}
+We thank Guillaume Aubrun and Alexander M\"uller-Hermes for posing MathOverflow question~479376 and Conjectures~5.2 and~5.5 of~\cite{AMH25} (and the participants of the MathOverflow thread, including Ilya Bogdanov, Mamuka Jibladze, and Will Sawin, for illuminating test cases), as well as the Mathlib community for maintaining the Lean~4 libraries used here.
+
+\begin{thebibliography}{13}
+
+\bibitem{Ami86}
+D.~Amir, \emph{Characterizations of Inner Product Spaces}, Operator Theory: Advances and Applications, vol.~20, Birkh\"auser Verlag, Basel, 1986.
+
+\bibitem{Aub24}
+G.~Aubrun, \emph{Sandwiching ellipses between planar convex bodies}, MathOverflow question~479376 (September~2024), \url{https://mathoverflow.net/questions/479376}.
+
+\bibitem{ALPMH26}
+G.~Aubrun, F.~La~Piana, and A.~M\"uller-Hermes, \emph{Factorization through Lorentz cones}, preprint (2026), \url{https://arxiv.org/abs/2606.27825}.
+
+\bibitem{AMH25}
+G.~Aubrun and A.~M\"uller-Hermes, \emph{Limit formulas for norms of tensor power operators}, J. Funct. Anal. \textbf{289} (2025), no.~10, Paper No.~111113.
+
+\bibitem{Bal97}
+K.~Ball, \emph{An elementary introduction to modern convex geometry}, in \emph{Flavors of Geometry}, Math. Sci. Res. Inst. Publ., vol.~31, Cambridge Univ. Press, Cambridge, 1997, pp.~1--58.
+
+\bibitem{Beh38}
+F.~Behrend, \emph{\"Uber die kleinste umbeschriebene und die gr\"o\ss te einbeschriebene Ellipse eines konvexen Bereichs}, Math. Ann. \textbf{115} (1938), no.~1, 379--411.
+
+\bibitem{Dav93}
+A.~M. Davie, \emph{Matrix norms related to Grothendieck's inequality}, in \emph{Banach Spaces} (M\'erida, 1992), Contemp. Math., vol.~144, Amer. Math. Soc., Providence, RI, 1993, pp.~51--62.
+
+\bibitem{DJT95}
+J.~Diestel, H.~Jarchow, and A.~Tonge, \emph{Absolutely Summing Operators}, Cambridge Studies in Advanced Mathematics, vol.~43, Cambridge Univ. Press, Cambridge, 1995.
+
+\bibitem{Joh48}
+F.~John, \emph{Extremum problems with inequalities as subsidiary conditions}, in \emph{Studies and Essays Presented to R.~Courant on his 60th Birthday}, Interscience Publishers, New York, 1948, pp.~187--204.
+
+\bibitem{JvN35}
+P.~Jordan and J.~von~Neumann, \emph{On inner products in linear, metric spaces}, Ann. of Math. (2) \textbf{36} (1935), no.~3, 719--723.
+
+\bibitem{LS26}
+M.~Lassak and S.~J. Szarek, \emph{Banach--Mazur distance and related methods of comparing convex bodies}, preprint (2026), \url{https://arxiv.org/abs/2611.21947}.
+
+\bibitem{Pis86}
+G.~Pisier, \emph{Factorization of Linear Operators and Geometry of Banach Spaces}, CBMS Regional Conf. Ser. in Math., vol.~60, Amer. Math. Soc., Providence, RI, 1986.
+
+\bibitem{TJ89}
+N.~Tomczak-Jaegermann, \emph{Banach--Mazur Distances and Finite-Dimensional Operator Ideals}, Pitman Monogr. Surveys Pure Appl. Math., vol.~38, Longman Scientific \& Technical, Harlow, 1989.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,132 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Sandwiching Ellipses Between Planar Convex Bodies and the Real Hilbert Space Factorization Property (MathOverflow 479376)"
+  description: >-
+    Unconditional Lean 4 formalization and companion AMS LaTeX paper
+    (paper/mathoverflow_479376.tex) resolving both parts of Guillaume Aubrun's
+    MathOverflow question 479376 (September 2024) in the affirmative and
+    simultaneously settling Conjectures 5.2 and 5.5 of Aubrun and Muller-Hermes
+    (Journal of Functional Analysis 289, 2025, 111113). Proves that for any two
+    non-elliptical planar convex bodies K, L in R^2, there exists an invertible
+    affine map e : R^2 -> R^2 with e(K) <= L such that no ellipse E satisfies
+    e(K) <= E <= L, and that when K and L are origin-symmetric, e can be chosen
+    in GL_2(R). Consequently, a pair (X, Y) of real Banach spaces has the
+    Hilbert space factorization property (gamma_2(phi) = ||phi|| for every
+    bounded linear operator phi : X -> Y) if and only if X or Y is
+    isometrically a real Hilbert space.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.MG", "math.FA"]
+  msc2020: ["52A10", "46B20", "47B10", "46B07", "52A21"]
+
+sources:
+  - title: "Sandwiching Ellipses Between Planar Convex Bodies and the Real Hilbert Space Factorization Property"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_479376.tex"
+    relationship: "other"
+    note: "Original affirmative proof of both parts of MathOverflow 479376 via determinant-extremal inscribed/circumscribed ellipses, circular gap bounds (pi/3 and pi/4), one-point-pinned affine and rank-one linear boundary-sliding perturbations, and Lagrange trigonometric alternation on 6 and 4 nodes, with deduction of Conjectures 5.2 and 5.5 of Aubrun and Muller-Hermes (J. Funct. Anal. 289, 2025) and standalone AMS LaTeX paper (paper/mathoverflow_479376.tex, paper/mathoverflow_479376.pdf)."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Sandwiching ellipses between planar convex bodies"
+    authors:
+      - "Guillaume Aubrun"
+    contributors:
+      - name: "Guillaume Aubrun"
+        role: "problem-proposer"
+    id: "https://mathoverflow.net/questions/479376"
+    type: "web post"
+    location: "https://mathoverflow.net/questions/479376"
+    relationship: "background"
+    note: "MathOverflow question 479376 (September 22, 2024) asking whether every pair of non-elliptical planar convex bodies K, L admits an affine (and, when centrally symmetric, linear) placement e(K) <= L with no sandwiched ellipse."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+  - title: "Limit formulas for norms of tensor power operators"
+    authors:
+      - "Guillaume Aubrun"
+      - "Alexander Muller-Hermes"
+    id: "https://doi.org/10.1016/j.jfa.2025.111113"
+    type: "article"
+    location: "Journal of Functional Analysis 289 (2025), no. 10, Paper No. 111113 (arXiv:2410.23063)"
+    relationship: "background"
+    note: "Poses Conjecture 5.2 (real Banach space Hilbert space factorization property) and the equivalent planar centrally symmetric ellipse-sandwiching Conjecture 5.5, both settled affirmatively by our Theorem 1.1(ii)."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Extremum problems with inequalities as subsidiary conditions"
+    authors:
+      - "Fritz John"
+    type: "book"
+    location: "Studies and Essays Presented to R. Courant on his 60th Birthday, Interscience Publishers, New York, 1948, 187-204"
+    relationship: "background"
+    note: "Classical source on extremal inscribed and circumscribed ellipsoids of convex bodies."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete, self-contained, unconditional formalization of both the general
+    affine and origin-symmetric invertible linear planar ellipse-sandwiching
+    theorems (MathOverflow question 479376 and Conjecture 5.5 of Aubrun and
+    Muller-Hermes, J. Funct. Anal. 289, 2025) over 6 minimal Mathlib imports
+    without measure theory or Hahn-Banach; the companion paper also gives the
+    self-contained functional-analytic deduction of Conjecture 5.2 (for all
+    real Banach spaces and all dimensions d >= 2 in the symmetric case) and
+    single-Lorentz-cone non-factorization in R^3. The general non-symmetric
+    affine question in dimensions d >= 3 remains open.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system developing the pinned affine and rank-one linear boundary-sliding perturbations and Lagrange trigonometric alternation criterion in Lean 4, with independent referee and comparator verification and companion LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 70 minutes end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from MathOverflow question 479376; formalized over 6 minimal Mathlib imports with zero sorry, zero decide or native_decide, zero maxHeartbeats overrides, and strictly standard axioms."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents discovered the unified boundary-sliding proof, wrote Mathoverflow479376.lean, and prepared paper/mathoverflow_479376.tex."
+
+fidelity:
+  divergences: "none known"
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and comparator against a 53-line Challenge.lean (zero sorry, zero decide or native_decide, zero maxHeartbeats overrides, strictly standard axioms propext, Classical.choice, Quot.sound), verbatim fidelity audit against MathOverflow question 479376 and Conjecture 5.5 of Aubrun and Muller-Hermes (J. Funct. Anal. 289, 2025), and programmatic declaration-level alignment check against paper/mathoverflow_479376.tex."
+
+alignment:
+  namespace: "Mathoverflow479376"
+  statements:
+    - source: "Theorem 1.2 (paper/mathoverflow_479376.tex); combined resolution of MathOverflow 479376"
+      lean: "Mathoverflow479376.mathoverflow_479376"
+      module: "Mathoverflow479376"
+      status: "proved"
+      note: "Proves the conjunction of the general affine and origin-symmetric invertible linear ellipse-free placement theorems for non-elliptical planar convex bodies."
+    - source: "Theorem 1.2(i) (paper/mathoverflow_479376.tex); general affine planar placement"
+      lean: "Mathoverflow479376.mathoverflow_479376_affine"
+      module: "Mathoverflow479376"
+      status: "proved"
+      note: "For any planar convex bodies K, L in R^2 with neither K nor L an ellipse, produces an affine equivalence e with e '' K <= L and HasNoEllipseBetween (e '' K) L."
+    - source: "Theorem 1.2(ii) (paper/mathoverflow_479376.tex); origin-symmetric GL_2(R) placement and Conjecture 5.5 of Aubrun-Muller-Hermes (2025)"
+      lean: "Mathoverflow479376.mathoverflow_479376_symmetric"
+      module: "Mathoverflow479376"
+      status: "proved"
+      note: "For any origin-symmetric planar convex bodies K, L in R^2 with neither K nor L an ellipse, produces a linear equivalence e with e '' K <= L and HasNoEllipseBetween (e '' K) L."
+
+acknowledgements: "Built with Lean 4 and Mathlib by the mathlib community. Problem statement sourced from MathOverflow question 479376 (asked by Guillaume Aubrun; see also Conjectures 5.2 and 5.5 of Aubrun and Muller-Hermes, J. Funct. Anal. 289, 2025)."
